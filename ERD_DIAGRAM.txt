@@ -1,0 +1,129 @@
+================================================================================
+                    NEUROSUPPORT - ENTITY RELATIONSHIP DIAGRAM
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              USERS                                          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ PK: user_id (UUID)                                                          │
+│     email (VARCHAR, UNIQUE)                                                 │
+│     password_hash (VARCHAR)                                                 │
+│     first_name, last_name (VARCHAR)                                         │
+│     role (ENUM: patient, therapist, admin)                                  │
+│     phone, date_of_birth                                                    │
+│     is_active (BOOLEAN)                                                     │
+│     created_at, updated_at, deleted_at (TIMESTAMP)                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+         │                              │
+         │                              │
+         │ (1)                          │ (1)
+         │                              │
+         │                              │
+         ▼                              ▼
+┌──────────────────────┐      ┌──────────────────────┐
+│   APPOINTMENTS       │      │  REFRESH_TOKENS     │
+├──────────────────────┤      ├──────────────────────┤
+│ PK: appointment_id   │      │ PK: token_id         │
+│ FK: patient_id ──────┼──────┤ FK: user_id          │
+│ FK: therapist_id     │      │     token_hash       │
+│     scheduled_at      │      │     expires_at       │
+│     duration_minutes  │      │     revoked_at        │
+│     status (ENUM)     │      └──────────────────────┘
+│     appointment_type  │
+│     notes_pre_appt    │
+│     cancelled_at      │
+│     cancelled_by      │
+│     cancellation_reason│
+└──────────────────────┘
+         │
+         │ (1)
+         │
+         ├─────────────────────────────────────┐
+         │                                     │
+         │                                     │
+         ▼                                     ▼
+┌──────────────────────┐      ┌──────────────────────┐
+│   CHAT_MESSAGES      │      │   SESSION_NOTES      │
+├──────────────────────┤      ├──────────────────────┤
+│ PK: message_id       │      │ PK: session_note_id   │
+│ FK: appointment_id   │      │ FK: appointment_id    │
+│ FK: sender_id        │      │     (UNIQUE)          │
+│     message_text     │      │ FK: therapist_id      │
+│     sent_at          │      │     note_content      │
+│     is_read          │      │     created_at        │
+│     read_at          │      │     updated_at         │
+└──────────────────────┘      └──────────────────────┘
+         │
+         │ (1)
+         │
+         ▼
+┌──────────────────────┐
+│  EMOTION_RESULTS     │
+├──────────────────────┤
+│ PK: emotion_result_id│
+│ FK: message_id       │
+│     (UNIQUE)         │
+│     emotion_label    │
+│     confidence_score │
+│     model_version    │
+│     processed_at     │
+└──────────────────────┘
+
+┌──────────────────────┐
+│   NOTIFICATIONS      │
+├──────────────────────┤
+│ PK: notification_id  │
+│ FK: user_id          │
+│     notification_type│
+│     title            │
+│     message          │
+│     is_read          │
+│     read_at          │
+│     created_at       │
+│     metadata (JSONB) │
+└──────────────────────┘
+         ▲
+         │
+         │ (N)
+         │
+┌──────────────────────┐
+│  ANALYTICS_REPORTS   │
+├──────────────────────┤
+│ PK: report_id        │
+│ FK: user_id          │
+│     report_type      │
+│     report_period_start│
+│     report_period_end │
+│     generated_at     │
+│     report_data (JSONB)│
+└──────────────────────┘
+
+================================================================================
+RELATIONSHIP CARDINALITIES:
+================================================================================
+
+USERS (1) ──< (N) APPOINTMENTS (as patient)
+USERS (1) ──< (N) APPOINTMENTS (as therapist)
+USERS (1) ──< (N) REFRESH_TOKENS
+USERS (1) ──< (N) NOTIFICATIONS
+USERS (1) ──< (N) ANALYTICS_REPORTS
+
+APPOINTMENTS (1) ──< (N) CHAT_MESSAGES
+APPOINTMENTS (1) ──< (0..1) SESSION_NOTES
+
+CHAT_MESSAGES (1) ──< (0..1) EMOTION_RESULTS
+
+================================================================================
+CONSTRAINTS:
+================================================================================
+
+✓ All tables in BCNF (Boyce-Codd Normal Form)
+✓ All foreign keys with appropriate ON DELETE actions
+✓ CHECK constraints for domain validation
+✓ UNIQUE constraints for business rules
+✓ Exclusion constraint for appointment overlap prevention
+✓ Indexes on foreign keys and common query columns
+✓ Soft deletes via deleted_at (where applicable)
+
+================================================================================
+
